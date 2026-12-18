@@ -22,7 +22,6 @@
             panel: '#151d2e',
             borderSubtle: '#243047',
             accent: '#38bdf8',
-            accentSoft: 'rgba(56, 189, 248, 0.14)',
           },
         },
       },
@@ -35,30 +34,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <style>
-    /* Custom subtle scrollbars and switch polish */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b0f17;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #243047;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #334566;
-    }
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0f17; }
+    ::-webkit-scrollbar-thumb { background: #243047; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334566; }
 
-    .switch-track {
-      transition: background-color 0.18s ease, border-color 0.18s ease;
+    /* Compact segmented pill transitions */
+    .pill-btn {
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
-    .switch-thumb {
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    input[type="checkbox"]:checked + .switch-track .switch-thumb {
-      transform: translateX(18px);
+    .tab-btn {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
   </style>
 </head>
@@ -66,7 +53,7 @@
 
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 border-b border-borderSubtle bg-canvas/90 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -77,11 +64,11 @@
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white truncate">StyleSwitch</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-              Code Style Switchboard
+              20-Category Python Enum
             </span>
           </div>
           <p class="text-xs text-slate-400 truncate hidden md:block">
-            Toggle your typing quirks, compile a style profile, and generate code via Pollinations.ai
+            Pick "what do you do in _?" for Python — only non-default choices are sent to the prompt.
           </p>
         </div>
       </div>
@@ -112,14 +99,15 @@
     </div>
   </header>
 
-  <!-- Toast / Message Banner -->
+  <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-    <!-- LEFT COLUMN: API Settings + 18 Python Switches + JSON Preset -->
-    <section class="lg:col-span-5 space-y-5">
+    <!-- LEFT COLUMN: API Settings + 20-Category Tabbed Enum Picker + Conflicts + JSON Preset -->
+    <section class="lg:col-span-6 space-y-5">
+
       <!-- Pollinations API Config Card -->
       <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -168,7 +156,8 @@
                 class="w-full bg-panel border border-borderSubtle rounded-xl px-3 py-2.5 text-sm font-mono text-slate-100 focus:outline-none focus:border-sky-400"
               >
                 <option value="openai/gpt-5.4-nano" selected>openai/gpt-5.4-nano</option>
-                <option value="openai">openai</option>
+                <option value="luna">luna</option>
+                <option value="deepseek">deepseek</option>
                 <option value="custom">Custom model ID…</option>
               </select>
             </div>
@@ -195,7 +184,7 @@
           <input
             id="customModelInput"
             type="text"
-            placeholder="e.g. qwen-coder or openai/gpt-5.4-nano"
+            placeholder="e.g. qwen-coder or openai"
             class="w-full bg-panel border border-borderSubtle rounded-xl px-3 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-sky-400"
           />
         </div>
@@ -205,12 +194,12 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
           </svg>
           <span>
-            <strong>Security warning:</strong> Never commit or expose secret <code class="font-mono">sk_</code> keys in public GitHub repos or static pages. Prefer session storage or use <strong>Dry Run</strong>.
+            <strong>Security warning:</strong> Never commit or expose secret <code class="font-mono">sk_</code> keys in public GitHub repos or static pages. Use session storage or <strong>Dry Run Copy</strong>.
           </span>
         </div>
       </div>
 
-      <!-- Conflict / Quirk Warnings -->
+      <!-- Style Conflicts & Quirks Warning Box -->
       <div id="conflictsBox" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-1.5">
         <div class="flex items-center gap-2 text-xs font-semibold text-amber-300">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -221,15 +210,43 @@
         <ul id="conflictsList" class="text-xs text-amber-200/90 space-y-1 pl-5 list-disc"></ul>
       </div>
 
-      <!-- 18 Python Switches Grouped Into 4 Categories -->
-      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-white">Python Style Switches</h2>
-          <span id="activeSwitchesCount" class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
-            0 / 18 ON
+      <!-- 20-Category Tabbed Enum Switchboard -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Python Style Rules</h2>
+            <p class="text-[11px] text-slate-400">Default options are omitted from the prompt to save tokens.</p>
+          </div>
+          <span id="activeCountBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            0 / 20 active
           </span>
         </div>
-        <div id="pythonSwitchesCategories" class="space-y-5"></div>
+
+        <!-- Search + Active Only Controls -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Search categories or options (e.g. walrus, dataclass, path)…"
+              class="w-full bg-panel border border-borderSubtle rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+            />
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-panel border border-borderSubtle text-xs text-slate-200 cursor-pointer shrink-0 select-none">
+            <input id="activeOnlyCheckbox" type="checkbox" class="rounded accent-sky-400" />
+            <span>Active only</span>
+          </label>
+        </div>
+
+        <!-- 4 Clickable Tabs -->
+        <div id="tabsBar" role="tablist" aria-label="Python style category tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-canvas p-1.5 rounded-xl border border-borderSubtle"></div>
+
+        <!-- Category Rows Container -->
+        <div id="categoriesContainer" class="space-y-3"></div>
       </div>
 
       <!-- JSON Preset Import / Export Card -->
@@ -264,21 +281,22 @@
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: Task Prompt, Live System/User Preview, Actions & Python Output -->
-    <section class="lg:col-span-7 space-y-5">
+    <!-- RIGHT COLUMN: Task Prompt, Live Prompt Preview & Python Output -->
+    <section class="lg:col-span-6 space-y-5 lg:sticky lg:top-24">
+
       <!-- Task Prompt & Actions Card -->
       <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <label for="taskPromptInput" class="text-sm font-semibold text-white">Task Prompt</label>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-sample="retry" class="sample-btn text-[11px] px-2 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
+            <button type="button" data-sample="triangle" class="sample-btn text-[11px] px-2.5 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
+              Right-angle triangle
+            </button>
+            <button type="button" data-sample="retry" class="sample-btn text-[11px] px-2.5 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
               Retry helper
             </button>
-            <button type="button" data-sample="config" class="sample-btn text-[11px] px-2 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
+            <button type="button" data-sample="config" class="sample-btn text-[11px] px-2.5 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
               Config loader
-            </button>
-            <button type="button" data-sample="limiter" class="sample-btn text-[11px] px-2 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
-              Rate limiter
             </button>
           </div>
         </div>
@@ -288,7 +306,7 @@
           rows="4"
           placeholder="Describe the Python function, class, or script you want generated..."
           class="w-full bg-panel border border-borderSubtle rounded-xl p-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
-        >Write a Python module that fetches JSON from a URL with retries, backoff, and reads a local config file.</textarea>
+        >Write a Python script that asks the user for the number of rows and prints a right-angle triangle of asterisks.</textarea>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <button
@@ -317,20 +335,22 @@
         </div>
       </div>
 
-      <!-- Live System / User Prompt Preview Card -->
+      <!-- Live Prompt Preview (System + User) -->
       <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-semibold text-white">Live Prompt Preview</h2>
-          <span class="text-[11px] font-mono text-slate-400">SYSTEM + USER</span>
+          <span id="tokenSavingsBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+            20 omitted (default)
+          </span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3">
           <div>
-            <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400 mb-1">System Prompt</div>
-            <pre id="previewSystem" class="p-3 rounded-xl bg-canvas border border-borderSubtle font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-56 overflow-y-auto"></pre>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400 mb-1">System Prompt (active rules only)</div>
+            <pre id="previewSystem" class="p-3 rounded-xl bg-canvas border border-borderSubtle font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-48 overflow-y-auto"></pre>
           </div>
           <div>
             <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 mb-1">User Prompt</div>
-            <pre id="previewUser" class="p-3 rounded-xl bg-canvas border border-borderSubtle font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-56 overflow-y-auto"></pre>
+            <pre id="previewUser" class="p-3 rounded-xl bg-canvas border border-borderSubtle font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-32 overflow-y-auto"></pre>
           </div>
         </div>
       </div>
@@ -363,15 +383,15 @@
           </div>
         </div>
 
-        <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm leading-relaxed text-slate-100 overflow-x-auto min-h-[340px] max-h-[640px] bg-canvas"><code id="outputCode"># Generated Python code will appear here.
-# Flip any of the 18 switches on the left, then click Generate Python or Dry Run Copy.</code></pre>
+        <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm leading-relaxed text-slate-100 overflow-x-auto min-h-[280px] max-h-[540px] bg-canvas"><code id="outputCode"># Generated Python code will appear here.
+# Pick your preferences across the 4 tabs, then click Generate Python or Dry Run Copy.</code></pre>
       </div>
     </section>
   </main>
 
   <footer class="border-t border-borderSubtle py-5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span>StyleSwitch — Python-Only GitHub Pages Style Switchboard</span>
+      <span>StyleSwitch — 20-Category Python Style Switchboard</span>
       <span class="font-mono">https://gen.pollinations.ai/v1/chat/completions</span>
     </div>
   </footer>
@@ -384,137 +404,322 @@
       const DEFAULT_MODEL = 'openai/gpt-5.4-nano';
       const STORAGE_KEY_API = 'styleswitch_py_api_key';
 
-      // Exactly 18 Python switches grouped into 4 categories
-      const SWITCH_CATEGORIES = [
+      // 20 Python enum categories organized into 4 compact tabs
+      const TABS = [
         {
-          id: 'formatting_strings',
-          title: 'Formatting & Strings',
-          switches: [
-            { key: 'f_strings', label: 'Use f-strings', desc: 'Prefer f-strings over % or .format()' },
-            { key: 'single_quotes', label: 'Prefer single quotes', desc: 'Use single quotes for string literals' },
-            { key: 'trailing_commas', label: 'Trailing commas in multiline structures', desc: 'Add trailing commas to multiline lists/dicts/calls' },
+          id: 'core_io',
+          label: 'Core I/O & Text',
+          categories: [
+            {
+              key: 'print',
+              label: 'print',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'f-string', label: 'f-string' },
+                { value: 'plain text', label: 'plain text' },
+                { value: 'debug prefix', label: 'debug prefix' },
+                { value: 'logging instead', label: 'logging instead' },
+              ],
+            },
+            {
+              key: 'strings',
+              label: 'strings',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'single quotes', label: 'single quotes' },
+                { value: 'double quotes', label: 'double quotes' },
+                { value: 'raw/multiline preferred', label: 'raw/multiline preferred' },
+              ],
+            },
+            {
+              key: 'input',
+              label: 'input',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: '.strip() + cast', label: '.strip() + cast' },
+                { value: 'raw input()', label: 'raw input()' },
+                { value: 'helper function', label: 'helper function' },
+              ],
+            },
+            {
+              key: 'comments',
+              label: 'comments',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'none', label: 'none' },
+                { value: 'minimal inline', label: 'minimal inline' },
+                { value: 'section headers', label: 'section headers' },
+                { value: 'why-only', label: 'why-only' },
+              ],
+            },
+            {
+              key: 'file_handling',
+              label: 'file_handling',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'with open()', label: 'with open()' },
+                { value: 'pathlib.Path', label: 'pathlib.Path' },
+                { value: 'JSON/CSV helpers', label: 'JSON/CSV helpers' },
+              ],
+            },
           ],
         },
         {
-          id: 'functions_types',
-          title: 'Functions & Types',
-          switches: [
-            { key: 'type_hints', label: 'Add type hints', desc: 'Annotate function parameters and return types' },
-            { key: 'dataclasses_preferred', label: 'Prefer dataclasses', desc: 'Use @dataclass for structured data containers' },
-            { key: 'snake_case_strict', label: 'Strict snake_case names', desc: 'Enforce snake_case functions, vars, and modules' },
-            { key: 'no_mutable_defaults', label: 'Explicit None for mutable defaults', desc: 'Avoid [] or {} default arguments' },
+          id: 'values_math',
+          label: 'Values & Math',
+          categories: [
+            {
+              key: 'operators',
+              label: 'operators',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'explicit', label: 'explicit' },
+                { value: 'walrus :=', label: 'walrus :=' },
+                { value: 'augmented +=', label: 'augmented +=' },
+                { value: 'chained', label: 'chained' },
+              ],
+            },
+            {
+              key: 'integers',
+              label: 'integers',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'plain int', label: 'plain int' },
+                { value: 'underscores 1_000', label: 'underscores 1_000' },
+                { value: 'bitwise/hex friendly', label: 'bitwise/hex friendly' },
+              ],
+            },
+            {
+              key: 'floats',
+              label: 'floats',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'standard', label: 'standard' },
+                { value: 'round()', label: 'round()' },
+                { value: 'Decimal for money', label: 'Decimal for money' },
+              ],
+            },
+            {
+              key: 'bools',
+              label: 'bools',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'direct truthiness', label: 'direct truthiness' },
+                { value: 'explicit == True/False', label: 'explicit == True/False' },
+                { value: 'bool()', label: 'bool()' },
+              ],
+            },
+            {
+              key: 'none_bonus',
+              label: 'None (bonus)',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'sentinel checks', label: 'sentinel checks' },
+                { value: 'default fallbacks', label: 'default fallbacks' },
+                { value: 'type | None', label: 'type | None' },
+                { value: 'off', label: 'off' },
+              ],
+            },
           ],
         },
         {
-          id: 'control_flow_data',
-          title: 'Control Flow & Data',
-          switches: [
-            { key: 'pathlib_over_os', label: 'Prefer pathlib over os.path', desc: 'Use Path objects for filesystem paths' },
-            { key: 'comprehensions', label: 'Prefer list/dict comprehensions', desc: 'Use comprehensions over simple builder loops' },
-            { key: 'walrus_operator', label: 'Allow walrus operator :=', desc: 'Use assignment expressions where concise' },
-            { key: 'early_returns', label: 'Guard clauses / early returns', desc: 'Flatten nesting with early returns' },
-            { key: 'context_managers', label: 'Use context managers for I/O', desc: 'Use with blocks for files, locks, and streams' },
-            { key: 'enumerate_zip', label: 'Prefer enumerate() and zip()', desc: 'Avoid manual index counters and parallel indexing' },
-            { key: 'ternary_expressions', label: 'Allow ternary expressions', desc: 'Use inline x if cond else y for short choices' },
+          id: 'collections_flow',
+          label: 'Collections & Flow',
+          categories: [
+            {
+              key: 'if_elif_else',
+              label: 'if_elif_else',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'classic blocks', label: 'classic blocks' },
+                { value: 'early returns', label: 'early returns' },
+                { value: 'ternary', label: 'ternary' },
+                { value: 'match/case', label: 'match/case' },
+              ],
+            },
+            {
+              key: 'lists',
+              label: 'lists',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'literals []', label: 'literals []' },
+                { value: 'list()', label: 'list()' },
+                { value: 'comprehensions', label: 'comprehensions' },
+                { value: 'generator expr', label: 'generator expr' },
+              ],
+            },
+            {
+              key: 'loops',
+              label: 'loops',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'for item in', label: 'for item in' },
+                { value: 'enumerate()', label: 'enumerate()' },
+                { value: 'zip()', label: 'zip()' },
+                { value: 'while', label: 'while' },
+              ],
+            },
+            {
+              key: 'sets',
+              label: 'sets',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'literals {a, b}', label: 'literals {a, b}' },
+                { value: 'set()', label: 'set()' },
+                { value: 'set comprehensions', label: 'set comprehensions' },
+              ],
+            },
+            {
+              key: 'tuples',
+              label: 'tuples',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'packing/unpacking', label: 'packing/unpacking' },
+                { value: 'namedtuple/dataclass', label: 'namedtuple/dataclass' },
+                { value: 'single-element', label: 'single-element' },
+              ],
+            },
+            {
+              key: 'dicts',
+              label: 'dicts',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: '{} literals', label: '{} literals' },
+                { value: 'dict()', label: 'dict()' },
+                { value: '.get() defaults', label: '.get() defaults' },
+                { value: 'dict comp', label: 'dict comp' },
+              ],
+            },
           ],
         },
         {
-          id: 'docs_structure',
-          title: 'Docs & Structure',
-          switches: [
-            { key: 'explicit_imports', label: 'Explicit imports, no star imports', desc: 'Never emit from module import *' },
-            { key: 'docstrings_google', label: 'Google-style docstrings', desc: 'Include Args/Returns sections in docstrings' },
-            { key: 'inline_comments', label: 'Minimal inline comments', desc: 'Keep inline comments brief and high-signal' },
-            { key: 'main_guard', label: "Include if __name__ == '__main__'", desc: 'Guard CLI/script entrypoints' },
+          id: 'architecture',
+          label: 'Architecture',
+          categories: [
+            {
+              key: 'functions',
+              label: 'functions',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'plain def', label: 'plain def' },
+                { value: 'type hints', label: 'type hints' },
+                { value: 'short helpers', label: 'short helpers' },
+                { value: 'lambda', label: 'lambda' },
+              ],
+            },
+            {
+              key: 'methods',
+              label: 'methods',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'instance', label: 'instance' },
+                { value: '@classmethod', label: '@classmethod' },
+                { value: '@staticmethod', label: '@staticmethod' },
+                { value: 'dunders', label: 'dunders' },
+              ],
+            },
+            {
+              key: 'classes',
+              label: 'classes',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'classic __init__', label: 'classic __init__' },
+                { value: '@dataclass', label: '@dataclass' },
+                { value: '__slots__', label: '__slots__' },
+                { value: 'avoid classes', label: 'avoid classes' },
+              ],
+            },
+            {
+              key: 'error_handling',
+              label: 'error_handling',
+              options: [
+                { value: 'default', label: 'Default (omitted)' },
+                { value: 'try/except specific', label: 'try/except specific' },
+                { value: 'EAFP', label: 'EAFP' },
+                { value: 'LBYL checks', label: 'LBYL checks' },
+                { value: 'bubble up', label: 'bubble up' },
+              ],
+            },
           ],
         },
       ];
 
-      const ALL_SWITCH_KEYS = SWITCH_CATEGORIES.flatMap((c) => c.switches.map((s) => s.key));
+      const ALL_CATEGORIES = TABS.flatMap((t) => t.categories);
+      const ALL_KEYS = ALL_CATEGORIES.map((c) => c.key);
 
-      function createDefaultSwitches() {
-        return {
-          f_strings: true,
-          single_quotes: true,
-          type_hints: true,
-          pathlib_over_os: true,
-          comprehensions: true,
-          walrus_operator: false,
-          early_returns: true,
-          dataclasses_preferred: true,
-          snake_case_strict: true,
-          explicit_imports: true,
-          trailing_commas: true,
-          docstrings_google: true,
-          inline_comments: true,
-          main_guard: true,
-          context_managers: true,
-          enumerate_zip: true,
-          ternary_expressions: true,
-          no_mutable_defaults: true,
-        };
+      function createDefaultRules() {
+        const rules = {};
+        ALL_KEYS.forEach((k) => {
+          rules[k] = 'default';
+        });
+        return rules;
       }
 
       const PRESETS = {
         clean_modern: {
           language: 'python',
           temperature: 0.2,
-          switches: createDefaultSwitches(),
+          rules: {
+            ...createDefaultRules(),
+            print: 'f-string',
+            strings: 'single quotes',
+            input: '.strip() + cast',
+            comments: 'minimal inline',
+            file_handling: 'pathlib.Path',
+            bools: 'direct truthiness',
+            none_bonus: 'type | None',
+            if_elif_else: 'early returns',
+            lists: 'comprehensions',
+            loops: 'enumerate()',
+            dicts: '.get() defaults',
+            functions: 'type hints',
+            classes: '@dataclass',
+            error_handling: 'try/except specific',
+          },
         },
         minimalist_hacker: {
           language: 'python',
-          temperature: 0.4,
-          switches: {
-            f_strings: true,
-            single_quotes: true,
-            type_hints: false,
-            pathlib_over_os: true,
-            comprehensions: true,
-            walrus_operator: true,
-            early_returns: true,
-            dataclasses_preferred: false,
-            snake_case_strict: true,
-            explicit_imports: true,
-            trailing_commas: false,
-            docstrings_google: false,
-            inline_comments: false,
-            main_guard: true,
-            context_managers: true,
-            enumerate_zip: true,
-            ternary_expressions: true,
-            no_mutable_defaults: true,
+          temperature: 0.3,
+          rules: {
+            ...createDefaultRules(),
+            print: 'f-string',
+            strings: 'single quotes',
+            comments: 'none',
+            operators: 'walrus :=',
+            if_elif_else: 'ternary',
+            lists: 'comprehensions',
+            functions: 'plain def',
+            classes: 'avoid classes',
+            error_handling: 'EAFP',
           },
         },
         verbose_enterprise: {
           language: 'python',
           temperature: 0.1,
-          switches: {
-            f_strings: true,
-            single_quotes: false,
-            type_hints: true,
-            pathlib_over_os: true,
-            comprehensions: false,
-            walrus_operator: false,
-            early_returns: true,
-            dataclasses_preferred: true,
-            snake_case_strict: true,
-            explicit_imports: true,
-            trailing_commas: true,
-            docstrings_google: true,
-            inline_comments: true,
-            main_guard: true,
-            context_managers: true,
-            enumerate_zip: true,
-            ternary_expressions: false,
-            no_mutable_defaults: true,
+          rules: {
+            ...createDefaultRules(),
+            print: 'logging instead',
+            strings: 'double quotes',
+            input: 'helper function',
+            comments: 'section headers',
+            file_handling: 'pathlib.Path',
+            floats: 'Decimal for money',
+            bools: 'explicit == True/False',
+            none_bonus: 'type | None',
+            if_elif_else: 'classic blocks',
+            dicts: '.get() defaults',
+            functions: 'type hints',
+            classes: '@dataclass',
+            error_handling: 'try/except specific',
           },
         },
       };
 
+      let activeTabId = TABS[0].id;
       let state = {
         language: 'python',
         temperature: 0.2,
-        switches: createDefaultSwitches(),
+        rules: createDefaultRules(),
       };
       let lastGeneratedCode = '';
 
@@ -535,8 +740,11 @@
         temperatureValue: document.getElementById('temperatureValue'),
         conflictsBox: document.getElementById('conflictsBox'),
         conflictsList: document.getElementById('conflictsList'),
-        pythonSwitchesCategories: document.getElementById('pythonSwitchesCategories'),
-        activeSwitchesCount: document.getElementById('activeSwitchesCount'),
+        activeCountBadge: document.getElementById('activeCountBadge'),
+        searchInput: document.getElementById('searchInput'),
+        activeOnlyCheckbox: document.getElementById('activeOnlyCheckbox'),
+        tabsBar: document.getElementById('tabsBar'),
+        categoriesContainer: document.getElementById('categoriesContainer'),
         presetJsonArea: document.getElementById('presetJsonArea'),
         copyJsonBtn: document.getElementById('copyJsonBtn'),
         downloadJsonBtn: document.getElementById('downloadJsonBtn'),
@@ -547,6 +755,7 @@
         generateSpinner: document.getElementById('generateSpinner'),
         generateBtnText: document.getElementById('generateBtnText'),
         dryRunCopyBtn: document.getElementById('dryRunCopyBtn'),
+        tokenSavingsBadge: document.getElementById('tokenSavingsBadge'),
         previewSystem: document.getElementById('previewSystem'),
         previewUser: document.getElementById('previewUser'),
         statusBadge: document.getElementById('statusBadge'),
@@ -575,21 +784,6 @@
       }
 
       function copyToClipboard(text, label = 'Copied') {
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(
-              () => showToast(`${label} to clipboard.`, 'success'),
-              () => fallbackCopy(text, label)
-            );
-          } else {
-            fallbackCopy(text, label);
-          }
-        } catch (err) {
-          fallbackCopy(text, label);
-        }
-      }
-
-      function fallbackCopy(text, label) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -600,7 +794,7 @@
         try {
           document.execCommand('copy');
           showToast(`${label} to clipboard.`, 'success');
-        } catch (e) {
+        } catch (err) {
           showToast('Could not copy automatically.', 'error');
         } finally {
           document.body.removeChild(ta);
@@ -608,13 +802,13 @@
       }
 
       function mergeState(parsed) {
-        const defaults = createDefaultSwitches();
-        const nextSwitches = { ...defaults };
+        const rules = createDefaultRules();
         if (parsed && typeof parsed === 'object') {
-          const src = parsed.switches && typeof parsed.switches === 'object' ? parsed.switches : parsed;
-          ALL_SWITCH_KEYS.forEach((key) => {
-            if (typeof src[key] === 'boolean') {
-              nextSwitches[key] = src[key];
+          const src = parsed.rules && typeof parsed.rules === 'object' ? parsed.rules : parsed;
+          ALL_CATEGORIES.forEach((cat) => {
+            const val = src[cat.key];
+            if (typeof val === 'string' && cat.options.some((o) => o.value === val)) {
+              rules[cat.key] = val;
             }
           });
         }
@@ -623,93 +817,179 @@
         return {
           language: 'python',
           temperature: clampedTemp,
-          switches: nextSwitches,
+          rules,
         };
       }
 
-      function detectConflicts(sw) {
+      function getActiveRules() {
+        return ALL_CATEGORIES.filter((cat) => state.rules[cat.key] && state.rules[cat.key] !== 'default')
+          .map((cat) => ({ key: cat.key, label: cat.label, value: state.rules[cat.key] }));
+      }
+
+      function detectConflicts(r) {
         const warnings = [];
-        if (sw.comprehensions && sw.inline_comments) {
-          warnings.push('Comprehensions + minimal inline comments may compress logic into dense one-liners.');
+        if (r.comments === 'none' && r.functions === 'type hints') {
+          warnings.push('comments = none with functions = type hints keeps annotations (->) without prose comments.');
         }
-        if (sw.walrus_operator && !sw.inline_comments && !sw.docstrings_google) {
-          warnings.push('Walrus operator (:=) with docs/comments disabled can reduce readability for reviewers.');
+        if (r.classes === 'avoid classes' && r.methods !== 'default') {
+          warnings.push(`classes = avoid classes conflicts with methods = ${r.methods}.`);
         }
-        if (sw.dataclasses_preferred && !sw.type_hints) {
-          warnings.push('Dataclasses work best with type hints enabled; untyped fields are less idiomatic.');
+        if (r.none_bonus === 'off' && r.functions === 'type hints') {
+          warnings.push('none_bonus = off while using type hints may lead to missing Optional / | None annotations.');
         }
-        if (sw.ternary_expressions && sw.comprehensions) {
-          warnings.push('Nested ternaries inside comprehensions can exceed PEP 8 readability norms.');
+        if (r.if_elif_else === 'ternary' && r.lists === 'comprehensions') {
+          warnings.push('ternary + comprehensions together can create dense nested expressions.');
+        }
+        if (r.operators === 'walrus :=' && r.comments === 'none') {
+          warnings.push('walrus := with comments = none can make assignment expressions harder to skim.');
+        }
+        if (r.print === 'logging instead' && r.comments === 'none') {
+          warnings.push('logging instead adds logger setup even when comments are disabled.');
         }
         return warnings;
       }
 
       function buildPrompts(s, taskPrompt) {
-        const lines = SWITCH_CATEGORIES.flatMap((cat) =>
-          cat.switches.map((item) => `- ${item.key} (${item.label}): ${s.switches[item.key] ? 'TRUE' : 'FALSE'}`)
-        );
-        const system = [
+        const active = ALL_CATEGORIES.filter((cat) => s.rules[cat.key] && s.rules[cat.key] !== 'default')
+          .map((cat) => `- ${cat.label}: ${s.rules[cat.key]}`);
+
+        const systemParts = [
           'You are StyleSwitch, a strict Python code generator.',
           'Output ONLY valid, runnable Python code. Do not include markdown fences or prose outside code.',
-          'Apply these 18 Python style switches:',
-          ...lines,
-        ].join('\n');
+        ];
+
+        if (active.length > 0) {
+          systemParts.push('Apply these active Python style preferences (omitted categories use idiomatic defaults):');
+          systemParts.push(...active);
+        } else {
+          systemParts.push('No specific style overrides are active; write clean, idiomatic Python.');
+        }
 
         const user = (taskPrompt || '').trim() || 'Write a clean Python utility module.';
-        return { system, user };
+        return {
+          system: systemParts.join('\n'),
+          user,
+          activeCount: active.length,
+          omittedCount: ALL_CATEGORIES.length - active.length,
+        };
       }
 
-      function renderSwitches() {
-        el.pythonSwitchesCategories.innerHTML = '';
-        let enabledCount = 0;
+      function renderTabs() {
+        el.tabsBar.innerHTML = '';
+        TABS.forEach((tab) => {
+          const isActiveTab = tab.id === activeTabId;
+          const activeInTab = tab.categories.filter((c) => state.rules[c.key] !== 'default').length;
 
-        SWITCH_CATEGORIES.forEach((cat) => {
-          const section = document.createElement('div');
-          section.className = 'space-y-1.5';
-
-          const heading = document.createElement('div');
-          heading.className = 'text-[11px] font-mono uppercase tracking-wider text-sky-400 pb-1 border-b border-borderSubtle/70';
-          heading.textContent = cat.title;
-          section.appendChild(heading);
-
-          const list = document.createElement('div');
-          list.className = 'divide-y divide-borderSubtle/50';
-
-          cat.switches.forEach((item) => {
-            const checked = Boolean(state.switches[item.key]);
-            if (checked) enabledCount += 1;
-
-            const row = document.createElement('label');
-            row.className = 'flex items-center justify-between gap-3 py-2.5 cursor-pointer select-none';
-            row.innerHTML = `
-              <div class="min-w-0">
-                <div class="text-sm font-medium text-slate-100">${item.label} <span class="text-[11px] font-mono text-slate-500">${item.key}</span></div>
-                <div class="text-xs text-slate-400">${item.desc}</div>
-              </div>
-              <div class="relative shrink-0">
-                <input type="checkbox" class="sr-only" ${checked ? 'checked' : ''} />
-                <div class="switch-track w-11 h-6 rounded-full border ${checked ? 'bg-sky-500 border-sky-400' : 'bg-slate-800 border-slate-600'} p-0.5 flex items-center">
-                  <div class="switch-thumb w-4 h-4 rounded-full bg-white shadow"></div>
-                </div>
-              </div>
-            `;
-            const input = row.querySelector('input[type="checkbox"]');
-            input.addEventListener('change', () => {
-              state.switches[item.key] = input.checked;
-              syncDerivedUI();
-            });
-            list.appendChild(row);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.role = 'tab';
+          btn.setAttribute('aria-selected', String(isActiveTab));
+          btn.className = `tab-btn px-2.5 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border ${
+            isActiveTab
+              ? 'bg-sky-500/15 border-sky-400/40 text-sky-200'
+              : 'bg-transparent border-transparent text-slate-400 hover:text-slate-200 hover:bg-panel'
+          }`;
+          btn.innerHTML = `
+            <span class="truncate">${tab.label}</span>
+            ${activeInTab > 0 ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full ${isActiveTab ? 'bg-sky-400/20 text-sky-200' : 'bg-slate-800 text-slate-300'}">${activeInTab}</span>` : ''}
+          `;
+          btn.addEventListener('click', () => {
+            activeTabId = tab.id;
+            renderTabs();
+            renderCategories();
           });
+          el.tabsBar.appendChild(btn);
+        });
+      }
 
-          section.appendChild(list);
-          el.pythonSwitchesCategories.appendChild(section);
+      function renderCategories() {
+        const query = (el.searchInput.value || '').trim().toLowerCase();
+        const activeOnly = el.activeOnlyCheckbox.checked;
+        const isGlobalFilter = Boolean(query) || activeOnly;
+
+        const sourceCategories = isGlobalFilter
+          ? ALL_CATEGORIES
+          : (TABS.find((t) => t.id === activeTabId)?.categories || []);
+
+        const filtered = sourceCategories.filter((cat) => {
+          const currentVal = state.rules[cat.key];
+          if (activeOnly && currentVal === 'default') return false;
+          if (!query) return true;
+          const hay = [
+            cat.key,
+            cat.label,
+            ...cat.options.map((o) => o.label),
+          ].join(' ').toLowerCase();
+          return hay.includes(query);
         });
 
-        el.activeSwitchesCount.textContent = `${enabledCount} / ${ALL_SWITCH_KEYS.length} ON`;
+        el.categoriesContainer.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'rounded-xl border border-dashed border-borderSubtle p-6 text-center text-xs text-slate-400';
+          empty.textContent = activeOnly
+            ? 'No active overrides yet. Pick an option on any category or load a preset.'
+            : 'No categories match your search filter.';
+          el.categoriesContainer.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((cat) => {
+          const currentVal = state.rules[cat.key];
+          const isModified = currentVal !== 'default';
+
+          const card = document.createElement('div');
+          card.className = `rounded-xl border p-3 space-y-2 transition ${
+            isModified
+              ? 'bg-panel/90 border-sky-500/40'
+              : 'bg-canvas/60 border-borderSubtle'
+          }`;
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between gap-2';
+          header.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs sm:text-sm font-medium text-white truncate">What do you do in <span class="font-mono text-sky-300">${cat.label}</span>?</span>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full shrink-0 ${
+              isModified
+                ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                : 'bg-slate-800/80 text-slate-500 border border-slate-700/70'
+            }">${isModified ? currentVal : 'omitted'}</span>
+          `;
+
+          const pills = document.createElement('div');
+          pills.className = 'flex flex-wrap gap-1.5';
+
+          cat.options.forEach((opt) => {
+            const selected = currentVal === opt.value;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = opt.label;
+            btn.setAttribute('aria-pressed', String(selected));
+            btn.className = `pill-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border ${
+              selected
+                ? (opt.value === 'default'
+                    ? 'bg-slate-700/80 border-slate-500 text-slate-100'
+                    : 'bg-sky-500 border-sky-400 text-slate-950 font-semibold shadow-sm shadow-sky-500/20')
+                : 'bg-panel border-borderSubtle text-slate-300 hover:bg-slate-800 hover:text-white'
+            }`;
+            btn.addEventListener('click', () => {
+              state.rules[cat.key] = opt.value;
+              syncDerivedUI();
+            });
+            pills.appendChild(btn);
+          });
+
+          card.appendChild(header);
+          card.appendChild(pills);
+          el.categoriesContainer.appendChild(card);
+        });
       }
 
       function renderConflicts() {
-        const warnings = detectConflicts(state.switches);
+        const warnings = detectConflicts(state.rules);
         if (warnings.length === 0) {
           el.conflictsBox.classList.add('hidden');
           el.conflictsList.innerHTML = '';
@@ -723,14 +1003,35 @@
         const prompts = buildPrompts(state, el.taskPromptInput.value);
         el.previewSystem.textContent = prompts.system;
         el.previewUser.textContent = prompts.user;
+        el.activeCountBadge.textContent = `${prompts.activeCount} / ${ALL_CATEGORIES.length} active`;
+        el.tokenSavingsBadge.textContent = `${prompts.omittedCount} omitted (default)`;
+      }
+
+      function getCompactPresetJson() {
+        const activeOnlyRules = {};
+        ALL_CATEGORIES.forEach((cat) => {
+          if (state.rules[cat.key] !== 'default') {
+            activeOnlyRules[cat.key] = state.rules[cat.key];
+          }
+        });
+        return JSON.stringify(
+          {
+            language: 'python',
+            temperature: Number(state.temperature),
+            rules: activeOnlyRules,
+          },
+          null,
+          2
+        );
       }
 
       function syncDerivedUI() {
-        renderSwitches();
+        renderTabs();
+        renderCategories();
         renderConflicts();
         el.temperatureInput.value = String(state.temperature);
         el.temperatureValue.textContent = Number(state.temperature).toFixed(1);
-        el.presetJsonArea.value = JSON.stringify(state, null, 2);
+        el.presetJsonArea.value = getCompactPresetJson();
         renderPromptPreview();
       }
 
@@ -869,14 +1170,15 @@
         showToast(`Loaded ${label} preset.`, 'info');
       }
 
+      // Wire events
       el.presetCleanBtn.addEventListener('click', () => applyPreset('clean_modern', 'Clean Modern'));
       el.presetHackerBtn.addEventListener('click', () => applyPreset('minimalist_hacker', 'Minimalist Hacker'));
       el.presetEnterpriseBtn.addEventListener('click', () => applyPreset('verbose_enterprise', 'Verbose Enterprise'));
 
       el.resetDefaultsBtn.addEventListener('click', () => {
-        state = mergeState({ language: 'python', temperature: 0.2, switches: createDefaultSwitches() });
+        state = mergeState({ language: 'python', temperature: 0.2, rules: createDefaultRules() });
         syncDerivedUI();
-        showToast('Reset switches to defaults.', 'info');
+        showToast('Reset all 20 categories to default (omitted).', 'info');
       });
 
       el.copyShareUrlBtn.addEventListener('click', () => {
@@ -884,9 +1186,13 @@
         copyToClipboard(window.location.href, 'Shareable #style URL');
       });
 
+      el.searchInput.addEventListener('input', renderCategories);
+      el.activeOnlyCheckbox.addEventListener('change', renderCategories);
+
       el.temperatureInput.addEventListener('input', () => {
         state.temperature = Number(el.temperatureInput.value);
-        syncDerivedUI();
+        el.temperatureValue.textContent = Number(state.temperature).toFixed(1);
+        el.presetJsonArea.value = getCompactPresetJson();
       });
 
       el.modelSelect.addEventListener('change', () => {
@@ -904,11 +1210,11 @@
       el.useLocalStorageCheckbox.addEventListener('change', saveApiKeyToStorage);
 
       el.copyJsonBtn.addEventListener('click', () => {
-        copyToClipboard(JSON.stringify(state, null, 2), 'Preset JSON');
+        copyToClipboard(getCompactPresetJson(), 'Preset JSON');
       });
 
       el.downloadJsonBtn.addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const blob = new Blob([getCompactPresetJson()], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -950,9 +1256,9 @@
       document.querySelectorAll('.sample-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const samples = {
+            triangle: 'Write a Python script that asks the user for the number of rows and prints a right-angle triangle of asterisks.',
             retry: 'Write a Python module that fetches JSON from a URL with retries, backoff, and reads a local config file.',
             config: 'Write a Python config loader that merges defaults, JSON overrides, and environment variables.',
-            limiter: 'Implement a Python token-bucket rate limiter with acquire() and remaining_tokens().',
           };
           const key = btn.getAttribute('data-sample');
           if (samples[key]) {
