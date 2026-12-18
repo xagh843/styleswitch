@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StyleSwitch — Python Style Switchboard</title>
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            canvas: '#0b0f17',
+            surface: '#111827',
+            panel: '#151d2e',
+            borderSubtle: '#243047',
+            accent: '#38bdf8',
+            accentSoft: 'rgba(56, 189, 248, 0.14)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Inter & JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Custom subtle scrollbars and switch polish */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #243047;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334566;
+    }
+
+    .switch-track {
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .switch-thumb {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    input[type="checkbox"]:checked + .switch-track .switch-thumb {
+      transform: translateX(18px);
+    }
+  </style>
+</head>
+<body class="bg-canvas text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-borderSubtle bg-canvas/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h6m4 0h6M10 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm-6 10h10m4 0h-2M14 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white truncate">StyleSwitch</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              Code Style Switchboard
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate hidden md:block">
+            Toggle your typing quirks, compile a style profile, and generate code via Pollinations.ai
+          </p>
+        </div>
+      </div>
+
+      <!-- Preset & Share Actions -->
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <button id="presetCleanBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition">
+          Clean Modern
+        </button>
+        <button id="presetHackerBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition">
+          Minimalist Hacker
+        </button>
+        <button id="presetEnterpriseBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition">
+          Verbose Enterprise
+        </button>
+        <button id="resetDefaultsBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300 transition">
+          Reset Defaults
+        </button>
+        <button
+          id="copyShareUrlBtn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 transition"
+          title="Copy shareable URL with #style= hash"
+        >
+          Share #style
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Message Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT COLUMN: API Settings + 18 Python Switches + JSON Preset -->
+    <section class="lg:col-span-5 space-y-5">
+      <!-- Pollinations API Config Card -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Pollinations API &amp; Model</h2>
+            <p class="text-xs text-slate-400 font-mono">POST /v1/chat/completions</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input id="persistKeyCheckbox" type="checkbox" class="rounded accent-sky-400" checked />
+              <span>Session</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-amber-300/90 cursor-pointer" title="localStorage persists across browser restarts; never commit keys to Git">
+              <input id="useLocalStorageCheckbox" type="checkbox" class="rounded accent-amber-400" />
+              <span>localStorage</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="apiKeyInput" class="block text-xs font-medium text-slate-300 mb-1.5">Bearer API Key</label>
+            <div class="relative flex items-center">
+              <input
+                id="apiKeyInput"
+                type="password"
+                placeholder="pk_... or sk_... (optional for Dry Run)"
+                autocomplete="off"
+                class="w-full bg-panel border border-borderSubtle rounded-xl pl-3 pr-16 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+              />
+              <button
+                id="toggleKeyVisibilityBtn"
+                type="button"
+                class="absolute right-2 px-2 py-1 text-xs text-slate-400 hover:text-slate-200 rounded"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-7">
+              <label for="modelSelect" class="block text-xs font-medium text-slate-300 mb-1.5">Model</label>
+              <select
+                id="modelSelect"
+                class="w-full bg-panel border border-borderSubtle rounded-xl px-3 py-2.5 text-sm font-mono text-slate-100 focus:outline-none focus:border-sky-400"
+              >
+                <option value="openai/gpt-5.4-nano" selected>openai/gpt-5.4-nano</option>
+                <option value="openai">openai</option>
+                <option value="custom">Custom model ID…</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-5">
+              <label for="temperatureInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Temperature: <span id="temperatureValue" class="font-mono text-sky-400">0.2</span>
+              </label>
+              <input
+                id="temperatureInput"
+                type="range"
+                min="0"
+                max="1.5"
+                step="0.1"
+                value="0.2"
+                class="w-full accent-sky-400 cursor-pointer mt-2"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div id="customModelRow" class="hidden">
+          <label for="customModelInput" class="block text-xs font-medium text-slate-300 mb-1.5">Custom Model Override</label>
+          <input
+            id="customModelInput"
+            type="text"
+            placeholder="e.g. qwen-coder or openai/gpt-5.4-nano"
+            class="w-full bg-panel border border-borderSubtle rounded-xl px-3 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-sky-400"
+          />
+        </div>
+
+        <div class="rounded-xl bg-amber-500/5 border border-amber-500/25 px-3.5 py-2.5 text-xs text-amber-200/85 flex items-start gap-2.5">
+          <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          </svg>
+          <span>
+            <strong>Security warning:</strong> Never commit or expose secret <code class="font-mono">sk_</code> keys in public GitHub repos or static pages. Prefer session storage or use <strong>Dry Run</strong>.
+          </span>
+        </div>
+      </div>
+
+      <!-- Conflict / Quirk Warnings -->
+      <div id="conflictsBox" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-1.5">
+        <div class="flex items-center gap-2 text-xs font-semibold text-amber-300">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          </svg>
+          <span>Style Conflicts &amp; Quirks</span>
+        </div>
+        <ul id="conflictsList" class="text-xs text-amber-200/90 space-y-1 pl-5 list-disc"></ul>
+      </div>
+
+      <!-- 18 Python Switches Grouped Into 4 Categories -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Python Style Switches</h2>
+          <span id="activeSwitchesCount" class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            0 / 18 ON
+          </span>
+        </div>
+        <div id="pythonSwitchesCategories" class="space-y-5"></div>
+      </div>
+
+      <!-- JSON Preset Import / Export Card -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">JSON Preset</h2>
+          <div class="flex items-center gap-2">
+            <button id="copyJsonBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition">
+              Copy
+            </button>
+            <button id="downloadJsonBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition">
+              Export
+            </button>
+            <label class="text-xs px-2.5 py-1.5 rounded-lg bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition cursor-pointer">
+              Import
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <textarea
+          id="presetJsonArea"
+          rows="6"
+          spellcheck="false"
+          aria-label="Python style preset JSON"
+          class="w-full bg-canvas border border-borderSubtle rounded-xl p-3 font-mono text-xs text-slate-300 focus:outline-none focus:border-sky-400"
+        ></textarea>
+        <div class="flex justify-end">
+          <button id="applyJsonBtn" type="button" class="text-xs font-medium text-sky-400 hover:text-sky-300 transition">
+            Apply JSON ↑
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Task Prompt, Live System/User Preview, Actions & Python Output -->
+    <section class="lg:col-span-7 space-y-5">
+      <!-- Task Prompt & Actions Card -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <label for="taskPromptInput" class="text-sm font-semibold text-white">Task Prompt</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-sample="retry" class="sample-btn text-[11px] px-2 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
+              Retry helper
+            </button>
+            <button type="button" data-sample="config" class="sample-btn text-[11px] px-2 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
+              Config loader
+            </button>
+            <button type="button" data-sample="limiter" class="sample-btn text-[11px] px-2 py-1 rounded-md bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-300">
+              Rate limiter
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="taskPromptInput"
+          rows="4"
+          placeholder="Describe the Python function, class, or script you want generated..."
+          class="w-full bg-panel border border-borderSubtle rounded-xl p-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+        >Write a Python module that fetches JSON from a URL with retries, backoff, and reads a local config file.</textarea>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <button
+            id="generateBtn"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm bg-sky-500 hover:bg-sky-400 text-slate-950 transition shadow-lg shadow-sky-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <svg id="generateSpinner" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path>
+            </svg>
+            <span id="generateBtnText">Generate Python</span>
+          </button>
+
+          <button
+            id="dryRunCopyBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-medium text-sm bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-100 transition"
+          >
+            <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span>Dry Run Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live System / User Prompt Preview Card -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Live Prompt Preview</h2>
+          <span class="text-[11px] font-mono text-slate-400">SYSTEM + USER</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400 mb-1">System Prompt</div>
+            <pre id="previewSystem" class="p-3 rounded-xl bg-canvas border border-borderSubtle font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-56 overflow-y-auto"></pre>
+          </div>
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 mb-1">User Prompt</div>
+            <pre id="previewUser" class="p-3 rounded-xl bg-canvas border border-borderSubtle font-mono text-[11px] text-slate-300 whitespace-pre-wrap max-h-56 overflow-y-auto"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Python Output Box -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-borderSubtle bg-panel/60">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold text-white">Python Output</h2>
+            <span id="statusBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              Ready
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="copyOutputBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-panel hover:bg-slate-800 border border-borderSubtle text-slate-200 transition"
+            >
+              Copy
+            </button>
+            <button
+              id="downloadPyBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 transition"
+            >
+              Download .py
+            </button>
+          </div>
+        </div>
+
+        <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm leading-relaxed text-slate-100 overflow-x-auto min-h-[340px] max-h-[640px] bg-canvas"><code id="outputCode"># Generated Python code will appear here.
+# Flip any of the 18 switches on the left, then click Generate Python or Dry Run Copy.</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-borderSubtle py-5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>StyleSwitch — Python-Only GitHub Pages Style Switchboard</span>
+      <span class="font-mono">https://gen.pollinations.ai/v1/chat/completions</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const ENDPOINT = 'https://gen.pollinations.ai/v1/chat/completions';
+      const DEFAULT_MODEL = 'openai/gpt-5.4-nano';
+      const STORAGE_KEY_API = 'styleswitch_py_api_key';
+
+      // Exactly 18 Python switches grouped into 4 categories
+      const SWITCH_CATEGORIES = [
+        {
+          id: 'formatting_strings',
+          title: 'Formatting & Strings',
+          switches: [
+            { key: 'f_strings', label: 'Use f-strings', desc: 'Prefer f-strings over % or .format()' },
+            { key: 'single_quotes', label: 'Prefer single quotes', desc: 'Use single quotes for string literals' },
+            { key: 'trailing_commas', label: 'Trailing commas in multiline structures', desc: 'Add trailing commas to multiline lists/dicts/calls' },
+          ],
+        },
+        {
+          id: 'functions_types',
+          title: 'Functions & Types',
+          switches: [
+            { key: 'type_hints', label: 'Add type hints', desc: 'Annotate function parameters and return types' },
+            { key: 'dataclasses_preferred', label: 'Prefer dataclasses', desc: 'Use @dataclass for structured data containers' },
+            { key: 'snake_case_strict', label: 'Strict snake_case names', desc: 'Enforce snake_case functions, vars, and modules' },
+            { key: 'no_mutable_defaults', label: 'Explicit None for mutable defaults', desc: 'Avoid [] or {} default arguments' },
+          ],
+        },
+        {
+          id: 'control_flow_data',
+          title: 'Control Flow & Data',
+          switches: [
+            { key: 'pathlib_over_os', label: 'Prefer pathlib over os.path', desc: 'Use Path objects for filesystem paths' },
+            { key: 'comprehensions', label: 'Prefer list/dict comprehensions', desc: 'Use comprehensions over simple builder loops' },
+            { key: 'walrus_operator', label: 'Allow walrus operator :=', desc: 'Use assignment expressions where concise' },
+            { key: 'early_returns', label: 'Guard clauses / early returns', desc: 'Flatten nesting with early returns' },
+            { key: 'context_managers', label: 'Use context managers for I/O', desc: 'Use with blocks for files, locks, and streams' },
+            { key: 'enumerate_zip', label: 'Prefer enumerate() and zip()', desc: 'Avoid manual index counters and parallel indexing' },
+            { key: 'ternary_expressions', label: 'Allow ternary expressions', desc: 'Use inline x if cond else y for short choices' },
+          ],
+        },
+        {
+          id: 'docs_structure',
+          title: 'Docs & Structure',
+          switches: [
+            { key: 'explicit_imports', label: 'Explicit imports, no star imports', desc: 'Never emit from module import *' },
+            { key: 'docstrings_google', label: 'Google-style docstrings', desc: 'Include Args/Returns sections in docstrings' },
+            { key: 'inline_comments', label: 'Minimal inline comments', desc: 'Keep inline comments brief and high-signal' },
+            { key: 'main_guard', label: "Include if __name__ == '__main__'", desc: 'Guard CLI/script entrypoints' },
+          ],
+        },
+      ];
+
+      const ALL_SWITCH_KEYS = SWITCH_CATEGORIES.flatMap((c) => c.switches.map((s) => s.key));
+
+      function createDefaultSwitches() {
+        return {
+          f_strings: true,
+          single_quotes: true,
+          type_hints: true,
+          pathlib_over_os: true,
+          comprehensions: true,
+          walrus_operator: false,
+          early_returns: true,
+          dataclasses_preferred: true,
+          snake_case_strict: true,
+          explicit_imports: true,
+          trailing_commas: true,
+          docstrings_google: true,
+          inline_comments: true,
+          main_guard: true,
+          context_managers: true,
+          enumerate_zip: true,
+          ternary_expressions: true,
+          no_mutable_defaults: true,
+        };
+      }
+
+      const PRESETS = {
+        clean_modern: {
+          language: 'python',
+          temperature: 0.2,
+          switches: createDefaultSwitches(),
+        },
+        minimalist_hacker: {
+          language: 'python',
+          temperature: 0.4,
+          switches: {
+            f_strings: true,
+            single_quotes: true,
+            type_hints: false,
+            pathlib_over_os: true,
+            comprehensions: true,
+            walrus_operator: true,
+            early_returns: true,
+            dataclasses_preferred: false,
+            snake_case_strict: true,
+            explicit_imports: true,
+            trailing_commas: false,
+            docstrings_google: false,
+            inline_comments: false,
+            main_guard: true,
+            context_managers: true,
+            enumerate_zip: true,
+            ternary_expressions: true,
+            no_mutable_defaults: true,
+          },
+        },
+        verbose_enterprise: {
+          language: 'python',
+          temperature: 0.1,
+          switches: {
+            f_strings: true,
+            single_quotes: false,
+            type_hints: true,
+            pathlib_over_os: true,
+            comprehensions: false,
+            walrus_operator: false,
+            early_returns: true,
+            dataclasses_preferred: true,
+            snake_case_strict: true,
+            explicit_imports: true,
+            trailing_commas: true,
+            docstrings_google: true,
+            inline_comments: true,
+            main_guard: true,
+            context_managers: true,
+            enumerate_zip: true,
+            ternary_expressions: false,
+            no_mutable_defaults: true,
+          },
+        },
+      };
+
+      let state = {
+        language: 'python',
+        temperature: 0.2,
+        switches: createDefaultSwitches(),
+      };
+      let lastGeneratedCode = '';
+
+      const el = {
+        presetCleanBtn: document.getElementById('presetCleanBtn'),
+        presetHackerBtn: document.getElementById('presetHackerBtn'),
+        presetEnterpriseBtn: document.getElementById('presetEnterpriseBtn'),
+        resetDefaultsBtn: document.getElementById('resetDefaultsBtn'),
+        copyShareUrlBtn: document.getElementById('copyShareUrlBtn'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        toggleKeyVisibilityBtn: document.getElementById('toggleKeyVisibilityBtn'),
+        persistKeyCheckbox: document.getElementById('persistKeyCheckbox'),
+        useLocalStorageCheckbox: document.getElementById('useLocalStorageCheckbox'),
+        modelSelect: document.getElementById('modelSelect'),
+        customModelRow: document.getElementById('customModelRow'),
+        customModelInput: document.getElementById('customModelInput'),
+        temperatureInput: document.getElementById('temperatureInput'),
+        temperatureValue: document.getElementById('temperatureValue'),
+        conflictsBox: document.getElementById('conflictsBox'),
+        conflictsList: document.getElementById('conflictsList'),
+        pythonSwitchesCategories: document.getElementById('pythonSwitchesCategories'),
+        activeSwitchesCount: document.getElementById('activeSwitchesCount'),
+        presetJsonArea: document.getElementById('presetJsonArea'),
+        copyJsonBtn: document.getElementById('copyJsonBtn'),
+        downloadJsonBtn: document.getElementById('downloadJsonBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        applyJsonBtn: document.getElementById('applyJsonBtn'),
+        taskPromptInput: document.getElementById('taskPromptInput'),
+        generateBtn: document.getElementById('generateBtn'),
+        generateSpinner: document.getElementById('generateSpinner'),
+        generateBtnText: document.getElementById('generateBtnText'),
+        dryRunCopyBtn: document.getElementById('dryRunCopyBtn'),
+        previewSystem: document.getElementById('previewSystem'),
+        previewUser: document.getElementById('previewUser'),
+        statusBadge: document.getElementById('statusBadge'),
+        copyOutputBtn: document.getElementById('copyOutputBtn'),
+        downloadPyBtn: document.getElementById('downloadPyBtn'),
+        outputCode: document.getElementById('outputCode'),
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      function showToast(message, tone = 'info') {
+        const toneClasses = {
+          info: 'bg-panel border-sky-500/40 text-slate-100',
+          success: 'bg-panel border-emerald-500/40 text-emerald-200',
+          warn: 'bg-panel border-amber-500/40 text-amber-200',
+          error: 'bg-panel border-rose-500/40 text-rose-200',
+        };
+        const div = document.createElement('div');
+        div.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm shadow-xl transition ${toneClasses[tone] || toneClasses.info}`;
+        div.textContent = message;
+        el.toastContainer.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          div.style.transform = 'translateY(6px)';
+          setTimeout(() => div.remove(), 220);
+        }, 2800);
+      }
+
+      function copyToClipboard(text, label = 'Copied') {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(
+              () => showToast(`${label} to clipboard.`, 'success'),
+              () => fallbackCopy(text, label)
+            );
+          } else {
+            fallbackCopy(text, label);
+          }
+        } catch (err) {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`${label} to clipboard.`, 'success');
+        } catch (e) {
+          showToast('Could not copy automatically.', 'error');
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function mergeState(parsed) {
+        const defaults = createDefaultSwitches();
+        const nextSwitches = { ...defaults };
+        if (parsed && typeof parsed === 'object') {
+          const src = parsed.switches && typeof parsed.switches === 'object' ? parsed.switches : parsed;
+          ALL_SWITCH_KEYS.forEach((key) => {
+            if (typeof src[key] === 'boolean') {
+              nextSwitches[key] = src[key];
+            }
+          });
+        }
+        const temp = Number(parsed?.temperature);
+        const clampedTemp = Number.isFinite(temp) ? Math.min(1.5, Math.max(0, temp)) : 0.2;
+        return {
+          language: 'python',
+          temperature: clampedTemp,
+          switches: nextSwitches,
+        };
+      }
+
+      function detectConflicts(sw) {
+        const warnings = [];
+        if (sw.comprehensions && sw.inline_comments) {
+          warnings.push('Comprehensions + minimal inline comments may compress logic into dense one-liners.');
+        }
+        if (sw.walrus_operator && !sw.inline_comments && !sw.docstrings_google) {
+          warnings.push('Walrus operator (:=) with docs/comments disabled can reduce readability for reviewers.');
+        }
+        if (sw.dataclasses_preferred && !sw.type_hints) {
+          warnings.push('Dataclasses work best with type hints enabled; untyped fields are less idiomatic.');
+        }
+        if (sw.ternary_expressions && sw.comprehensions) {
+          warnings.push('Nested ternaries inside comprehensions can exceed PEP 8 readability norms.');
+        }
+        return warnings;
+      }
+
+      function buildPrompts(s, taskPrompt) {
+        const lines = SWITCH_CATEGORIES.flatMap((cat) =>
+          cat.switches.map((item) => `- ${item.key} (${item.label}): ${s.switches[item.key] ? 'TRUE' : 'FALSE'}`)
+        );
+        const system = [
+          'You are StyleSwitch, a strict Python code generator.',
+          'Output ONLY valid, runnable Python code. Do not include markdown fences or prose outside code.',
+          'Apply these 18 Python style switches:',
+          ...lines,
+        ].join('\n');
+
+        const user = (taskPrompt || '').trim() || 'Write a clean Python utility module.';
+        return { system, user };
+      }
+
+      function renderSwitches() {
+        el.pythonSwitchesCategories.innerHTML = '';
+        let enabledCount = 0;
+
+        SWITCH_CATEGORIES.forEach((cat) => {
+          const section = document.createElement('div');
+          section.className = 'space-y-1.5';
+
+          const heading = document.createElement('div');
+          heading.className = 'text-[11px] font-mono uppercase tracking-wider text-sky-400 pb-1 border-b border-borderSubtle/70';
+          heading.textContent = cat.title;
+          section.appendChild(heading);
+
+          const list = document.createElement('div');
+          list.className = 'divide-y divide-borderSubtle/50';
+
+          cat.switches.forEach((item) => {
+            const checked = Boolean(state.switches[item.key]);
+            if (checked) enabledCount += 1;
+
+            const row = document.createElement('label');
+            row.className = 'flex items-center justify-between gap-3 py-2.5 cursor-pointer select-none';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-slate-100">${item.label} <span class="text-[11px] font-mono text-slate-500">${item.key}</span></div>
+                <div class="text-xs text-slate-400">${item.desc}</div>
+              </div>
+              <div class="relative shrink-0">
+                <input type="checkbox" class="sr-only" ${checked ? 'checked' : ''} />
+                <div class="switch-track w-11 h-6 rounded-full border ${checked ? 'bg-sky-500 border-sky-400' : 'bg-slate-800 border-slate-600'} p-0.5 flex items-center">
+                  <div class="switch-thumb w-4 h-4 rounded-full bg-white shadow"></div>
+                </div>
+              </div>
+            `;
+            const input = row.querySelector('input[type="checkbox"]');
+            input.addEventListener('change', () => {
+              state.switches[item.key] = input.checked;
+              syncDerivedUI();
+            });
+            list.appendChild(row);
+          });
+
+          section.appendChild(list);
+          el.pythonSwitchesCategories.appendChild(section);
+        });
+
+        el.activeSwitchesCount.textContent = `${enabledCount} / ${ALL_SWITCH_KEYS.length} ON`;
+      }
+
+      function renderConflicts() {
+        const warnings = detectConflicts(state.switches);
+        if (warnings.length === 0) {
+          el.conflictsBox.classList.add('hidden');
+          el.conflictsList.innerHTML = '';
+          return;
+        }
+        el.conflictsBox.classList.remove('hidden');
+        el.conflictsList.innerHTML = warnings.map((w) => `<li>${w}</li>`).join('');
+      }
+
+      function renderPromptPreview() {
+        const prompts = buildPrompts(state, el.taskPromptInput.value);
+        el.previewSystem.textContent = prompts.system;
+        el.previewUser.textContent = prompts.user;
+      }
+
+      function syncDerivedUI() {
+        renderSwitches();
+        renderConflicts();
+        el.temperatureInput.value = String(state.temperature);
+        el.temperatureValue.textContent = Number(state.temperature).toFixed(1);
+        el.presetJsonArea.value = JSON.stringify(state, null, 2);
+        renderPromptPreview();
+      }
+
+      function encodeStateToHash(s) {
+        const bytes = new TextEncoder().encode(JSON.stringify(s));
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 1) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return 'style=' + encodeURIComponent(btoa(binary));
+      }
+
+      function decodeStateFromHash() {
+        const match = (window.location.hash || '').match(/style=([^&]+)/);
+        if (!match) return null;
+        try {
+          const binary = atob(decodeURIComponent(match[1]));
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return mergeState(JSON.parse(new TextDecoder().decode(bytes)));
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function loadApiKeyFromStorage() {
+        const localKey = localStorage.getItem(STORAGE_KEY_API);
+        const sessionKey = sessionStorage.getItem(STORAGE_KEY_API);
+        if (localKey) {
+          el.apiKeyInput.value = localKey;
+          el.useLocalStorageCheckbox.checked = true;
+          el.persistKeyCheckbox.checked = true;
+        } else if (sessionKey) {
+          el.apiKeyInput.value = sessionKey;
+          el.useLocalStorageCheckbox.checked = false;
+          el.persistKeyCheckbox.checked = true;
+        }
+      }
+
+      function saveApiKeyToStorage() {
+        const key = el.apiKeyInput.value.trim();
+        localStorage.removeItem(STORAGE_KEY_API);
+        sessionStorage.removeItem(STORAGE_KEY_API);
+        if (!key || !el.persistKeyCheckbox.checked) return;
+        if (el.useLocalStorageCheckbox.checked) {
+          localStorage.setItem(STORAGE_KEY_API, key);
+        } else {
+          sessionStorage.setItem(STORAGE_KEY_API, key);
+        }
+      }
+
+      function getSelectedModel() {
+        if (el.modelSelect.value === 'custom') {
+          return (el.customModelInput.value || '').trim() || DEFAULT_MODEL;
+        }
+        return el.modelSelect.value || DEFAULT_MODEL;
+      }
+
+      function stripCodeFences(text) {
+        const trimmed = (text || '').trim();
+        const fenceMatch = trimmed.match(/^```[a-zA-Z0-9_-]*\n([\s\S]*?)```$/);
+        return fenceMatch ? fenceMatch[1].trim() : trimmed;
+      }
+
+      async function handleGenerate() {
+        const apiKey = el.apiKeyInput.value.trim();
+        if (!apiKey) {
+          showToast('Enter a Pollinations API key first, or use Dry Run Copy.', 'warn');
+          el.apiKeyInput.focus();
+          return;
+        }
+
+        const model = getSelectedModel();
+        const prompts = buildPrompts(state, el.taskPromptInput.value);
+
+        el.generateBtn.disabled = true;
+        el.generateSpinner.classList.remove('hidden');
+        el.generateBtnText.textContent = 'Generating…';
+        el.statusBadge.textContent = 'Requesting';
+        el.statusBadge.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+
+        try {
+          const response = await fetch(ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              temperature: Number(state.temperature),
+              messages: [
+                { role: 'system', content: prompts.system },
+                { role: 'user', content: prompts.user },
+              ],
+            }),
+          });
+
+          const rawText = await response.text();
+          let data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (_) {
+            data = null;
+          }
+
+          if (!response.ok) {
+            const msg = data?.error?.message || data?.message || rawText || `HTTP ${response.status}`;
+            throw new Error(msg);
+          }
+
+          const content = data?.choices?.[0]?.message?.content ?? data?.output_text ?? rawText;
+          lastGeneratedCode = stripCodeFences(String(content));
+          el.outputCode.textContent = lastGeneratedCode;
+          el.statusBadge.textContent = `200 OK · ${model}`;
+          el.statusBadge.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          showToast('Python code generated.', 'success');
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Request failed';
+          el.statusBadge.textContent = 'Error';
+          el.statusBadge.className = 'text-[11px] font-mono px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+          showToast(`Generation failed: ${message}`, 'error');
+        } finally {
+          el.generateBtn.disabled = false;
+          el.generateSpinner.classList.add('hidden');
+          el.generateBtnText.textContent = 'Generate Python';
+        }
+      }
+
+      function applyPreset(presetKey, label) {
+        if (!PRESETS[presetKey]) return;
+        state = mergeState(PRESETS[presetKey]);
+        syncDerivedUI();
+        showToast(`Loaded ${label} preset.`, 'info');
+      }
+
+      el.presetCleanBtn.addEventListener('click', () => applyPreset('clean_modern', 'Clean Modern'));
+      el.presetHackerBtn.addEventListener('click', () => applyPreset('minimalist_hacker', 'Minimalist Hacker'));
+      el.presetEnterpriseBtn.addEventListener('click', () => applyPreset('verbose_enterprise', 'Verbose Enterprise'));
+
+      el.resetDefaultsBtn.addEventListener('click', () => {
+        state = mergeState({ language: 'python', temperature: 0.2, switches: createDefaultSwitches() });
+        syncDerivedUI();
+        showToast('Reset switches to defaults.', 'info');
+      });
+
+      el.copyShareUrlBtn.addEventListener('click', () => {
+        window.location.hash = encodeStateToHash(state);
+        copyToClipboard(window.location.href, 'Shareable #style URL');
+      });
+
+      el.temperatureInput.addEventListener('input', () => {
+        state.temperature = Number(el.temperatureInput.value);
+        syncDerivedUI();
+      });
+
+      el.modelSelect.addEventListener('change', () => {
+        el.customModelRow.classList.toggle('hidden', el.modelSelect.value !== 'custom');
+      });
+
+      el.toggleKeyVisibilityBtn.addEventListener('click', () => {
+        const isPw = el.apiKeyInput.type === 'password';
+        el.apiKeyInput.type = isPw ? 'text' : 'password';
+        el.toggleKeyVisibilityBtn.textContent = isPw ? 'Hide' : 'Show';
+      });
+
+      el.apiKeyInput.addEventListener('input', saveApiKeyToStorage);
+      el.persistKeyCheckbox.addEventListener('change', saveApiKeyToStorage);
+      el.useLocalStorageCheckbox.addEventListener('change', saveApiKeyToStorage);
+
+      el.copyJsonBtn.addEventListener('click', () => {
+        copyToClipboard(JSON.stringify(state, null, 2), 'Preset JSON');
+      });
+
+      el.downloadJsonBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'styleswitch-python.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported styleswitch-python.json.', 'success');
+      });
+
+      el.importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            state = mergeState(JSON.parse(String(reader.result || '{}')));
+            syncDerivedUI();
+            showToast('Imported JSON preset.', 'success');
+          } catch (err) {
+            showToast('Invalid JSON file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      el.applyJsonBtn.addEventListener('click', () => {
+        try {
+          state = mergeState(JSON.parse(el.presetJsonArea.value));
+          syncDerivedUI();
+          showToast('Applied JSON preset.', 'success');
+        } catch (err) {
+          showToast('Could not parse JSON.', 'error');
+        }
+      });
+
+      document.querySelectorAll('.sample-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const samples = {
+            retry: 'Write a Python module that fetches JSON from a URL with retries, backoff, and reads a local config file.',
+            config: 'Write a Python config loader that merges defaults, JSON overrides, and environment variables.',
+            limiter: 'Implement a Python token-bucket rate limiter with acquire() and remaining_tokens().',
+          };
+          const key = btn.getAttribute('data-sample');
+          if (samples[key]) {
+            el.taskPromptInput.value = samples[key];
+            renderPromptPreview();
+          }
+        });
+      });
+
+      el.taskPromptInput.addEventListener('input', renderPromptPreview);
+      el.generateBtn.addEventListener('click', handleGenerate);
+
+      el.dryRunCopyBtn.addEventListener('click', () => {
+        const prompts = buildPrompts(state, el.taskPromptInput.value);
+        copyToClipboard(
+          `SYSTEM PROMPT:\n${prompts.system}\n\nUSER PROMPT:\n${prompts.user}`,
+          'Dry Run prompt'
+        );
+      });
+
+      el.copyOutputBtn.addEventListener('click', () => {
+        copyToClipboard(lastGeneratedCode || el.outputCode.textContent, 'Python code');
+      });
+
+      el.downloadPyBtn.addEventListener('click', () => {
+        const code = lastGeneratedCode || el.outputCode.textContent;
+        const blob = new Blob([code], { type: 'text/x-python;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'styleswitch_output.py';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded styleswitch_output.py.', 'success');
+      });
+
+      // Boot
+      const hashState = decodeStateFromHash();
+      if (hashState) {
+        state = hashState;
+      }
+      loadApiKeyFromStorage();
+      syncDerivedUI();
+    })();
+  </script>
+</body>
+</html>
